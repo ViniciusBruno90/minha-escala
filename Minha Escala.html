@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Minha Escala</title>
+<meta name="claude:search" content="Calendário pessoal de escala de serviço policial no ciclo 12x24 e 12x48, com marcação de permutas e horas extras DZRSO. Registra a composição da guarnição de cada serviço. Mostra os turnos A e B coloridos mês a mês, saldo de permutas e total de horas extras.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mut:#6b7280;--bd:#e3e6ea;--a:#2563eb;--abg:#dbe7ff;--b:#7c3aed;--bbg:#ece3ff;--f:#e9ecef;--p:#ea580c;--d:#16a34a;--acc:#1d4ed8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161a;--card:#1d2026;--tx:#e8eaed;--mut:#9aa1ab;--bd:#2c3038;--a:#6ea0ff;--abg:#1e3158;--b:#b794ff;--bbg:#33264f;--f:#262a31;--p:#fb923c;--d:#4ade80;--acc:#6ea0ff}}
+:root[data-theme="dark"]{--bg:#14161a;--card:#1d2026;--tx:#e8eaed;--mut:#9aa1ab;--bd:#2c3038;--a:#6ea0ff;--abg:#1e3158;--b:#b794ff;--bbg:#33264f;--f:#262a31;--p:#fb923c;--d:#4ade80;--acc:#6ea0ff}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:12px;max-width:760px;margin:0 auto}
+h1{font-size:19px;margin:4px 0 10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+.nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.nav b{font-size:17px;text-transform:capitalize}
+button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:6px 12px;cursor:pointer}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dow{font-size:11px;text-align:center;color:var(--mut)}
+.day{min-height:62px;border-radius:8px;padding:3px 4px;border:2px solid transparent;cursor:pointer;font-size:11px;overflow:hidden;background:var(--f)}
+.day.A{background:var(--abg)}.day.B{background:var(--bbg)}
+.day.x{background:transparent;cursor:default}.day.today{border-color:var(--acc)}
+.day .n{font-weight:700;font-size:13px}
+.day .t{display:block;color:var(--mut);margin-top:1px}
+.day.A .t{color:var(--a)}.day.B .t{color:var(--b)}
+.tags{display:flex;flex-wrap:wrap;gap:2px;margin-top:2px}
+.tag{font-size:10px;font-weight:700;border-radius:4px;padding:0 4px;color:#fff}
+.tp{background:var(--p)}.td{background:var(--d)}.tm{background:#6b7280}
+.leg{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mut);margin-top:8px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.sum{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.sum div{background:var(--f);border-radius:8px;padding:8px}
+.sum b{display:block;font-size:20px}.sum span{font-size:12px;color:var(--mut)}
+.ev{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--bd)}
+.ev small{color:var(--mut);display:block}
+.ev.pago{opacity:.55}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.modal.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:16px;max-height:90%;overflow:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
+input,select,textarea{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.mut{color:var(--mut);font-size:12px}
+details{margin-top:6px}summary{cursor:pointer}
+</style>
+</head>
+<body>
+<h1 id="tit">Minha Escala</h1>
+
+<div class="card">
+  <div class="nav"><button id="prev">‹</button><b id="mes"></b><button id="next">›</button></div>
+  <div class="grid" id="dows"></div>
+  <div class="grid" id="cal" style="margin-top:4px"></div>
+  <div class="leg">
+    <span><i style="background:var(--abg)"></i>Turno A 06–18h</span>
+    <span><i style="background:var(--bbg)"></i>Turno B 18–06h</span>
+    <span><i style="background:var(--f)"></i>Folga</span>
+    <span><i style="background:var(--p)"></i>Permuta</span>
+    <span><i style="background:var(--d)"></i>DZRSO</span>
+  </div>
+</div>
+
+<div class="card">
+  <b>Resumo do mês</b>
+  <div class="sum" style="margin-top:8px" id="sum"></div>
+</div>
+
+<div class="card">
+  <b>Lançamentos do mês</b>
+  <div id="lista"></div>
+</div>
+
+<div class="card">
+  <b>Composições do mês</b>
+  <div id="comps"></div>
+</div>
+
+<div class="card">
+  <b>Saldo geral de permutas</b>
+  <div class="sum" style="margin-top:8px" id="saldo"></div>
+  <p class="mut">Permuta pendente = ainda não paga. Toque em “Quitar” na lista quando a troca for devolvida.</p>
+</div>
+
+<div class="card">
+  <details>
+    <summary><b>Ajustes e backup</b></summary>
+    <label>Título da escala</label>
+    <input id="titulo" placeholder="ex.: Escala Camará, Minha Escala">
+    <label>Seu nome (aparece no título e na composição padrão)</label>
+    <input id="nome" placeholder="ex.: SD FULANO">
+    <label>Um dia em que você entra no Turno A (06h–18h)</label>
+    <input type="date" id="anchor">
+    <p class="mut">Ciclo de 4 dias: A → B → folga → folga. Se mudar de ciclo ou de equipe, ajuste essa data.</p>
+    <label>Backup (copie este texto para guardar; cole e toque em Restaurar)</label>
+    <textarea id="bk" rows="3"></textarea>
+    <div class="row" style="margin-top:6px"><button id="rest">Restaurar</button><button id="tema">Alternar tema</button></div>
+    <p class="mut" id="msg"></p>
+  </details>
+</div>
+
+<div class="modal" id="md"><div class="sheet" id="sheet"></div></div>
+
+<script>
+const MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const DOW=["dom","seg","ter","qua","qui","sex","sáb"];
+let S={titulo:"Minha Escala",nome:"SD S. DIAS",anchor:"2026-12-08",ev:{},comp:{def:[{f:"CMT",n:""},{f:"MOT",n:"S. DIAS"},{f:"PAT1",n:""}],day:{}}};
+try{const r=localStorage.getItem("escala_v1");if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+function save(){try{localStorage.setItem("escala_v1",JSON.stringify(S))}catch(e){}document.getElementById("bk").value=JSON.stringify(S)}
+const pad=n=>String(n).padStart(2,"0");
+const key=(y,m,d)=>y+"-"+pad(m+1)+"-"+pad(d);
+const num=(y,m,d)=>Math.floor(Date.UTC(y,m,d)/864e5);
+function anchorNum(){const[a,b,c]=S.anchor.split("-").map(Number);return num(a,b-1,c)}
+function base(y,m,d){const p=((num(y,m,d)-anchorNum())%4+4)%4;return p===0?"A":p===1?"B":p===2?"F1":"F2"}
+const t0=new Date();let cy=t0.getFullYear(),cm=t0.getMonth();
+document.getElementById("dows").innerHTML=DOW.map(d=>'<div class="dow">'+d+'</div>').join("");
+
+function render(){
+  document.getElementById("mes").textContent=MESES[cm]+" "+cy;
+  const first=new Date(cy,cm,1).getDay(),dim=new Date(cy,cm+1,0).getDate();
+  let h="";for(let i=0;i<first;i++)h+='<div class="day x"></div>';
+  for(let d=1;d<=dim;d++){
+    const b=base(cy,cm,d),k=key(cy,cm,d),ev=S.ev[k]||[];
+    const isT=(cy===t0.getFullYear()&&cm===t0.getMonth()&&d===t0.getDate());
+    const cls=b==="A"?"A":b==="B"?"B":"";
+    const txt=b==="A"?"06–18h":b==="B"?"18–06h":b==="F1"?"folga · sai 06h":"folga";
+    let tg=S.comp.day[k]?'<span class="tag" style="background:var(--acc)">👥</span>':"";ev.forEach(e=>{tg+=e.type==="dz"?'<span class="tag td">DZ '+e.hours+'h</span>':e.type==="in"?'<span class="tag tp">+P</span>':'<span class="tag tm">−P</span>'});
+    h+='<div class="day '+cls+(isT?" today":"")+'" data-d="'+d+'"><span class="n">'+d+'</span><span class="t">'+txt+'</span><div class="tags">'+tg+'</div></div>';
+  }
+  document.getElementById("cal").innerHTML=h;
+  document.getElementById("tit").textContent=[S.titulo===undefined?"Minha Escala":S.titulo,S.nome].filter(Boolean).join(" · ")||"Escala";document.getElementById("titulo").value=S.titulo===undefined?"Minha Escala":S.titulo;document.getElementById("nome").value=S.nome||"";resumo();document.getElementById("anchor").value=S.anchor;document.getElementById("bk").value=JSON.stringify(S);
+}
+
+function monthEvents(){
+  const out=[],pre=cy+"-"+pad(cm+1)+"-";
+  Object.keys(S.ev).sort().forEach(k=>{if(k.startsWith(pre))S.ev[k].forEach(e=>out.push({k,e}))});
+  return out;
+}
+function resumo(){
+  const dim=new Date(cy,cm+1,0).getDate();let a=0,b=0,pin=0,pout=0,dz=0;
+  for(let d=1;d<=dim;d++){const x=base(cy,cm,d);if(x==="A")a++;if(x==="B")b++}
+  const me=monthEvents();
+  me.forEach(({e})=>{if(e.type==="in")pin++;else if(e.type==="out")pout++;else dz+=Number(e.hours)||0});
+  document.getElementById("sum").innerHTML=
+   '<div><b>'+a+' A · '+b+' B</b><span>serviços na escala base ('+(a+b)*12+'h)</span></div>'+
+   '<div><b>'+dz+'h</b><span>DZRSO no mês</span></div>'+
+   '<div><b>'+pin+'</b><span>permutas em que peguei serviço</span></div>'+
+   '<div><b>'+pout+'</b><span>permutas em que cederam o meu</span></div>';
+  document.getElementById("lista").innerHTML=me.length?me.map(({k,e})=>{
+    const dd=k.slice(8)+"/"+k.slice(5,7);
+    const tit=e.type==="dz"?"DZRSO · "+e.hours+"h":e.type==="in"?"Peguei o serviço de "+(e.who||"?"):(e.who||"?")+" pegou o meu serviço";
+    const sub=(e.type==="dz"?"":"Turno "+e.turno+" · ")+(e.note||"");
+    const q=e.type==="dz"?"":'<button data-q="'+e.id+'" data-k="'+k+'">'+(e.paid?"Reabrir":"Quitar")+'</button>';
+    return '<div class="ev'+(e.paid?" pago":"")+'"><div><b>'+dd+'</b> '+tit+'<small>'+sub+(e.paid?" · quitada":"")+'</small></div><div>'+q+' <button data-x="'+e.id+'" data-k="'+k+'">Apagar</button></div></div>';
+  }).join(""):'<p class="mut">Nada lançado neste mês. Toque em um dia do calendário para lançar.</p>';
+  const ck=Object.keys(S.comp.day).filter(k=>k.startsWith(cy+"-"+pad(cm+1)+"-")).sort();
+  document.getElementById("comps").innerHTML=ck.length?ck.map(k=>'<div class="ev"><div><b>'+k.slice(8)+'/'+k.slice(5,7)+'</b> '+S.comp.day[k].map(m=>m.f+' '+(m.n||'—')).join(' · ')+'</div></div>').join(""):'<p class="mut">Nenhuma composição registrada neste mês. Toque em um dia de serviço.</p>';
+  let rec=0,dev=0;
+  Object.values(S.ev).forEach(l=>l.forEach(e=>{if(!e.paid){if(e.type==="in")rec++;if(e.type==="out")dev++}}));
+  document.getElementById("saldo").innerHTML='<div><b>'+rec+'</b><span>me devem</span></div><div><b>'+dev+'</b><span>eu devo</span></div>';
+}
+
+const md=document.getElementById("md"),sheet=document.getElementById("sheet");
+function openDay(d){
+  const k=key(cy,cm,d),b=base(cy,cm,d);
+  const bt=b==="A"?"Turno A (06h–18h)":b==="B"?"Turno B (18h–06h)":"Folga";
+  const dw=DOW[new Date(cy,cm,d).getDay()];
+  const def=b==="B"?"B":"A";
+  sheet.innerHTML='<b style="font-size:17px">'+dw+", "+pad(d)+"/"+pad(cm+1)+'</b><div class="mut">Escala base: '+bt+'</div>'+compHTML(k,b)+
+  '<div style="margin-top:12px;padding-top:8px;border-top:1px solid var(--bd)"><b>Novo lançamento (permuta ou DZRSO)</b></div><label>Tipo de lançamento</label><select id="ft"><option value="" selected>Escolha o tipo…</option><option value="in">Permuta: peguei o serviço de outro PM</option><option value="out">Permuta: outro PM pegou o meu serviço</option><option value="dz">DZRSO (hora extra)</option></select>'+
+  '<div id="fp" style="display:none"><label>Nome do PM</label><input id="fw" placeholder="ex.: SD Lencina"><label>Turno da troca</label><select id="ftu"><option'+(def==="A"?" selected":"")+'>A</option><option'+(def==="B"?" selected":"")+'>B</option></select></div>'+
+  '<div id="fz" style="display:none"><label>Horas</label><input id="fh" type="number" value="8" min="1" max="24"></div>'+
+  '<label>Observação (opcional)</label><input id="fn" placeholder="ex.: BI, motivo, horário">'+
+  '<div class="mut" id="fmsg" style="margin-top:8px"></div><div class="row" style="margin-top:6px"><button id="cx">Fechar</button><button class="pri" id="ok">Adicionar lançamento</button></div>';
+  md.classList.add("on");bindComp(k,b);
+  const ft=document.getElementById("ft");
+  ft.onchange=()=>{const v=ft.value;document.getElementById("fp").style.display=(v==="in"||v==="out")?"block":"none";document.getElementById("fz").style.display=v==="dz"?"block":"none"};
+  document.getElementById("cx").onclick=()=>md.classList.remove("on");
+  document.getElementById("ok").onclick=()=>{
+    const t=ft.value,fm=document.getElementById("fmsg");if(!t){fm.textContent="Escolha o tipo do lançamento (permuta ou DZRSO) antes de adicionar.";return}if(t!=="dz"&&!document.getElementById("fw").value.trim()){fm.textContent="Informe o nome do PM da permuta.";return}const e={id:Date.now().toString(36),type:t,note:document.getElementById("fn").value.trim(),paid:false};
+    if(t==="dz")e.hours=Number(document.getElementById("fh").value)||0;
+    else{e.who=document.getElementById("fw").value.trim();e.turno=document.getElementById("ftu").value}
+    (S.ev[k]=S.ev[k]||[]).push(e);save();md.classList.remove("on");render();
+  };
+}
+function getComp(k){return JSON.parse(JSON.stringify(S.comp.day[k]||S.comp.def))}
+function compHTML(k,b){
+  if(b!=="A"&&b!=="B")return"";
+  return '<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--bd)"><b>Composição da guarnição</b><div class="mut" id="cinfo"></div><div id="crows"></div><div class="row" style="margin-top:6px"><button id="cadd">+ Integrante</button><button id="cdef">Voltar ao padrão</button></div><div class="row" style="margin-top:6px"><button id="csd">Salvar como padrão</button></div></div>';
+}
+function bindComp(k,b){
+  const box=document.getElementById("crows");if(!box)return;
+  let cur=getComp(k);const F=["CMT","MOT","PAT1","PAT2","PAT3","FISC"];
+  function draw(){
+    document.getElementById("cinfo").textContent=cur.length+" integrantes"+(S.comp.day[k]?" · salvo automaticamente neste dia":" · padrão (ainda não salvo neste dia)");
+    box.innerHTML=cur.map((m,i)=>'<div class="row" style="margin-top:4px;align-items:center"><select data-i="'+i+'" data-w="f" style="flex:0 0 90px">'+F.map(f=>'<option'+(f===m.f?" selected":"")+'>'+f+'</option>').join("")+'</select><input data-i="'+i+'" data-w="n" value="'+(m.n||"").replace(/"/g,"&quot;")+'" placeholder="Nome / matrícula"><button data-r="'+i+'" style="flex:0 0 40px">✕</button></div>').join("");
+  }
+  box.oninput=e=>{const t=e.target;if(t.dataset.w){cur[Number(t.dataset.i)][t.dataset.w]=t.value;persist()}};
+  box.onclick=e=>{const t=e.target;if(t.dataset.r!==undefined){cur.splice(Number(t.dataset.r),1);persist();draw()}};
+  document.getElementById("cadd").onclick=()=>{cur.push({f:F.find(f=>!cur.some(m=>m.f===f))||"PAT2",n:""});persist();draw()};
+  document.getElementById("cdef").onclick=()=>{delete S.comp.day[k];save();cur=getComp(k);draw();render()};
+  function persist(){S.comp.day[k]=JSON.parse(JSON.stringify(cur));save();render();document.getElementById("cinfo").textContent=cur.length+" integrantes · salvo automaticamente neste dia"}
+  document.getElementById("csd").onclick=()=>{S.comp.def=JSON.parse(JSON.stringify(cur));save();draw()};
+  draw();
+}
+document.getElementById("cal").onclick=e=>{const c=e.target.closest(".day[data-d]");if(c)openDay(Number(c.dataset.d))};
+md.onclick=e=>{if(e.target===md)md.classList.remove("on")};
+document.getElementById("lista").onclick=e=>{
+  const t=e.target;if(t.tagName!=="BUTTON")return;
+  if(t.dataset.x){S.ev[t.dataset.k]=S.ev[t.dataset.k].filter(x=>x.id!==t.dataset.x);if(!S.ev[t.dataset.k].length)delete S.ev[t.dataset.k]}
+  if(t.dataset.q){S.ev[t.dataset.k].forEach(x=>{if(x.id===t.dataset.q)x.paid=!x.paid})}
+  save();render();
+};
+document.getElementById("prev").onclick=()=>{cm--;if(cm<0){cm=11;cy--}render()};
+document.getElementById("next").onclick=()=>{cm++;if(cm>11){cm=0;cy++}render()};
+document.getElementById("titulo").onchange=e=>{S.titulo=e.target.value.trim();save();render()};
+document.getElementById("nome").onchange=e=>{const o=S.nome,n=e.target.value.trim();S.comp.def.forEach(m=>{if(m.n===o||m.n==="S. DIAS")m.n=n});S.nome=n;save();render()};
+document.getElementById("anchor").onchange=e=>{if(e.target.value){S.anchor=e.target.value;save();render()}};
+document.getElementById("rest").onclick=()=>{
+  const m=document.getElementById("msg");
+  try{const o=JSON.parse(document.getElementById("bk").value);if(!o.anchor||!o.ev)throw 0;S=o;if(!S.comp)S.comp={def:[{f:"CMT",n:""},{f:"MOT",n:"S. DIAS"},{f:"PAT1",n:""}],day:{}};save();render();m.textContent="Backup restaurado."}catch(e){m.textContent="Texto de backup inválido."}
+};
+document.getElementById("tema").onclick=()=>{
+  const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+  r.dataset.theme=dark?"light":"dark";
+};
+render();
+</script>
+</body>
+</html>
